@@ -27,7 +27,7 @@
     "posthog-js": "^1.415.1",
     "react": "*",
     "react-dom": "*",
-    "react-router-dom": "7.18.2",
+    "react-router-dom": "7.18.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -39,12 +39,12 @@
     "@types/react-dom": "*",
     "@vitejs/plugin-react": "*",
     "@vitest/coverage-v8": "4.1.11",
-    "eslint": "*",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "*",
     "eslint-plugin-react-refresh": "*",
     "globals": "*",
     "jsdom": "*",
-    "typescript-eslint": "*",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.3.5",
     "vitest": "^4.1.11"
   }
