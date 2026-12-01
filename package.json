@@ -29,6 +29,6 @@
     "node": ">=22"
   },
   "overrides": {
-    "better-auth": "1.6.26"
+    "better-auth": "1.7.29"
   }
 }
