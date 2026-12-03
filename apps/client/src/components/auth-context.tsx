@@ -12,7 +12,7 @@ import type { MeResponse } from "../types";
 import { ApiError, api, isProfileRequiredError } from "../lib/api";
 import { authClient } from "../lib/auth";
 import { verificationLinkError } from "../lib/verification";
-import { posthog } from "../lib/posthog";
+import { syncAnalyticsSession } from "../lib/posthog";
 import { letter } from "../lib/letter";
 import { Loading } from "./ui";
 
@@ -75,16 +75,8 @@ export function SoulAuthProvider({ children }: PropsWithChildren) {
     if (session.isPending) return;
 
     const user = session.data?.user;
-    if (!user) {
-      posthog.reset();
-      return;
-    }
-
-    posthog.identify(user.id, {
-      email: user.email,
-      name: user.name,
-    });
-    letter("identify", user.email || user.id);
+    syncAnalyticsSession(user?.id ?? null);
+    if (user) letter("identify", user.email || user.id);
   }, [session.data?.user, session.isPending]);
 
   const value = useMemo<AuthState>(
