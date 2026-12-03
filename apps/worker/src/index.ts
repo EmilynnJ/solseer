@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppBindings } from "./types";
-import { errorResponse } from "./lib/errors";
+import { errorResponse, matchedEndpoint } from "./lib/errors";
 import { resolveAccountSecrets } from "./lib/account-secrets";
 import {
   boundedJson,
@@ -37,7 +37,7 @@ app.use("*", async (context, next) => {
     "Request completed",
     {
       requestId,
-      route: context.req.routePath,
+      route: matchedEndpoint(context),
       userId: context.get("user")?.id,
       authUserId: context.get("identity")?.subject,
     },

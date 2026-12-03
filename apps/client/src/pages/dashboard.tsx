@@ -38,7 +38,7 @@ import {
   type AdminReaderProfile,
 } from "../components/admin-records";
 import { authClient } from "../lib/auth";
-import { posthog } from "../lib/posthog";
+import { posthog, resetAnalyticsUser } from "../lib/posthog";
 import { letter } from "../lib/letter";
 import {
   Button,
@@ -130,7 +130,7 @@ function ClientDashboard() {
       body: JSON.stringify({ confirmation }),
     });
     await authClient.deleteUser().catch(() => authClient.signOut());
-    posthog.reset();
+    resetAnalyticsUser();
     window.location.assign("/");
   }
   return (

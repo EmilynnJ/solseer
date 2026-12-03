@@ -4,6 +4,15 @@ const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
 const posthogHost = import.meta.env.VITE_POSTHOG_HOST;
 const configured = Boolean(posthogKey && posthogHost);
 
+let analyticsAllowed: boolean | undefined;
+// undefined means the initial auth session is still being resolved.
+let sessionUserId: string | null | undefined;
+let lastPage: string | undefined;
+
+function canCapture() {
+  return configured && analyticsAllowed === true && sessionUserId !== undefined;
+}
+
 if (!configured) {
   // A missing analytics key must not prevent the app or registration loading.
   console.warn("SoulSeer analytics is not configured (VITE_POSTHOG_KEY/HOST).");
@@ -18,17 +27,26 @@ if (posthogKey && posthogHost) {
     capture_pageleave: false,
     capture_exceptions: false,
     disable_session_recording: true,
-    property_denylist: ["$current_url", "$pathname", "$referrer", "$initial_current_url", "$initial_pathname", "$initial_referrer", "$title"],
+    save_campaign_params: false,
+    before_send(event) {
+      if (!event || !canCapture()) return null;
+      // The app does not set person properties once. The SDK uses this
+      // envelope for initial and session attribution, including raw URLs.
+      delete event.$set_once;
+      delete event.properties.$set_once;
+      for (const key of Object.keys(event.properties)) {
+        if (key.startsWith("$session_entry_")) delete event.properties[key];
+      }
+      return event;
+    },
+    property_denylist: ["$current_url", "$pathname", "$referrer", "$initial_current_url", "$initial_pathname", "$initial_referrer", "$title", "ph_keyword"],
   });
 }
-
-let analyticsAllowed: boolean | undefined;
-let lastPage: string | undefined;
 
 const publicPages = new Set(["/", "/readers", "/about", "/community", "/help", "/privacy", "/terms", "/acceptable-use", "/accessibility", "/eula", "/disclaimer"]);
 
 export function capturePublicPage(pathname: string) {
-  if (!configured || !analyticsAllowed) return;
+  if (!canCapture()) return;
   const path = pathname.replace(/\/+$/, "") || "/";
   const page = publicPages.has(path) ? path : /^\/readers\/[^/]+$/.test(path) ? "/readers/:id" : undefined;
   if (!page) { lastPage = undefined; return; }
@@ -42,8 +60,7 @@ export function setPostHogConsent(allowed: boolean) {
   analyticsAllowed = allowed;
   try {
     if (allowed) {
-      posthog.opt_in_capturing();
-      capturePublicPage(window.location.pathname);
+      enableCapture();
     } else {
       lastPage = undefined;
       posthog.opt_out_capturing();
@@ -56,23 +73,54 @@ export function setPostHogConsent(allowed: boolean) {
 type AuthEvent = "auth_signup_attempt" | "auth_signup_created" | "auth_signin_attempt" | "auth_signin_success" | "auth_verification_requested" | "auth_profile_completed" | "auth_flow_failed";
 
 export function captureAuthEvent(event: AuthEvent, identityId?: string, stage?: string) {
-  if (!configured || !analyticsAllowed) return;
+  if (!canCapture()) return;
   try {
-    if (identityId) posthog.identify(identityId);
+    if (identityId) identifyAnalyticsUser(identityId);
     posthog.capture(event, stage ? { stage } : {});
   } catch {
     // This is product analytics, never the authoritative security audit.
   }
 }
 
-export function identifyAnalyticsUser(id: string) {
-  if (!configured || !analyticsAllowed) return;
+function enableCapture() {
+  if (!canCapture()) return;
+  // Suppress the SDK opt-in event so identification can happen first.
+  posthog.opt_in_capturing({ captureEventName: false });
+  if (sessionUserId) identifyAnalyticsUser(sessionUserId);
+  capturePublicPage(window.location.pathname);
+}
+
+function identifyAnalyticsUser(id: string) {
+  if (!canCapture()) return;
   try { posthog.identify(id); } catch { /* optional analytics */ }
 }
 
+export function syncAnalyticsSession(id: string | null) {
+  if (!configured || id === sessionUserId) return;
+  const previous = sessionUserId;
+  sessionUserId = id;
+  try {
+    // The SDK persists its user state across reloads. Anonymous visitors can
+    // keep their existing ID when there is no authenticated identity to clear.
+    if (!id && (previous || posthog.get_property("$user_state") === "identified")) {
+      resetAnalyticsUser();
+      if (previous === undefined) capturePublicPage(window.location.pathname);
+    } else if (previous === undefined) enableCapture();
+    else if (id) identifyAnalyticsUser(id);
+  } catch { /* optional analytics */ }
+}
+
 export function resetAnalyticsUser() {
-  if (!configured || !analyticsAllowed) return;
-  try { posthog.reset(); } catch { /* optional analytics */ }
+  // Account deletion can call this before the auth session finishes updating.
+  sessionUserId = null;
+  lastPage = undefined;
+  if (!configured) return;
+  try {
+    const optedOut = analyticsAllowed === false || posthog.get_explicit_consent_status() === "denied";
+    posthog.reset();
+    if (analyticsAllowed) posthog.opt_in_capturing({ captureEventName: false });
+    else if (optedOut) posthog.opt_out_capturing();
+  } catch { /* optional analytics */ }
 }
 
 export { posthog };

@@ -1,3 +1,4 @@
+import { uuidSchema } from "@soulseer/shared/contracts";
 import { useCallback, useState } from "react";
 import { useApiData } from "../hooks/use-api";
 import { api, dateTime } from "../lib/api";
@@ -67,7 +68,9 @@ export function AdminSecurity() {
             <thead><tr><th>Event</th><th>Auth user ID</th><th>Record timestamp</th><th>Observed at</th></tr></thead>
             <tbody>{report.data.activity.map((event) => <tr key={event.id}>
               <td>{labels[event.eventType] ?? event.eventType}</td>
-              <td><button type="button" onClick={() => setSelected(event.authUserId)}>{event.authUserId}</button></td>
+              <td>{uuidSchema.safeParse(event.authUserId).success
+                ? <button type="button" onClick={() => setSelected(event.authUserId)}>{event.authUserId}</button>
+                : event.authUserId}</td>
               <td>{dateTime(event.occurredAt)}</td><td>{dateTime(event.observedAt)}</td>
             </tr>)}</tbody>
           </table></div> : <Empty title="No observed events yet">The scheduled reconciliation must run before this list is populated.</Empty>}

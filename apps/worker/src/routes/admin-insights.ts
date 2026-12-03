@@ -8,6 +8,7 @@ import {
   forumPosts,
   readerProfiles,
   users,
+  uuidSchema,
 } from "@soulseer/shared";
 import type { AppBindings } from "../types";
 import { requireRole, requireUser } from "../lib/auth";
@@ -424,7 +425,7 @@ adminInsightRoutes.get("/analytics", async (context) => {
 // requires a verified, active application administrator for every route.
 adminInsightRoutes.get("/security/activity", async (context) => {
   const { authUserId } = z.object({
-    authUserId: z.string().uuid().optional(),
+    authUserId: uuidSchema.optional(),
   }).parse(context.req.query());
   const { db } = createDatabase(context.env.DATABASE_URL);
   const subject = authUserId ? sql`AND a.id::text = ${authUserId}` : sql``;

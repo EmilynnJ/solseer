@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { matchedRoutes } from "hono/route";
 import type { AppBindings } from "../types";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z, ZodError } from "zod";
@@ -14,6 +15,13 @@ export class AppError extends Error {
     super(message);
     this.name = "AppError";
   }
+}
+
+export function matchedEndpoint(context: Context<AppBindings>): string {
+  // Hono matches the full chain before any middleware runs. Routes registered
+  // with use() have method ALL. The first matching endpoint takes precedence
+  // if a later parameterized route also matches.
+  return matchedRoutes(context).find((route) => route.method !== "ALL")?.path ?? "unmatched";
 }
 
 export function errorResponse(error: unknown, context: Context<AppBindings>): Response {
@@ -36,7 +44,7 @@ export function errorResponse(error: unknown, context: Context<AppBindings>): Re
 
   logger.error(
     "Request failed",
-    { requestId, route: context.req.routePath, userId: context.get("user")?.id, authUserId: context.get("identity")?.subject },
+    { requestId, route: matchedEndpoint(context), userId: context.get("user")?.id, authUserId: context.get("identity")?.subject },
     { code: appError.code, status: appError.status, method: context.req.method },
   );
 
