@@ -21,7 +21,7 @@
     "@soulseer/shared": "*",
     "@stripe/react-stripe-js": "*",
     "@stripe/stripe-js": "*",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "html-react-parser": "^6.1.7",
     "lucide-react": "*",
     "posthog-js": "^1.415.1",
