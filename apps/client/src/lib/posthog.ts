@@ -37,6 +37,7 @@ if (posthogKey && posthogHost) {
       for (const key of Object.keys(event.properties)) {
         if (key.startsWith("$session_entry_")) delete event.properties[key];
       }
+      delete event.properties.amount_cents;
       return event;
     },
     property_denylist: ["$current_url", "$pathname", "$referrer", "$initial_current_url", "$initial_pathname", "$initial_referrer", "$title", "ph_keyword"],
@@ -106,7 +107,13 @@ export function syncAnalyticsSession(id: string | null) {
       resetAnalyticsUser();
       if (previous === undefined) capturePublicPage(window.location.pathname);
     } else if (previous === undefined) enableCapture();
-    else if (id) identifyAnalyticsUser(id);
+    else if (id) {
+      if (previous && previous !== id) {
+        resetAnalyticsUser();
+        sessionUserId = id;
+      }
+      identifyAnalyticsUser(id);
+    }
   } catch { /* optional analytics */ }
 }
 

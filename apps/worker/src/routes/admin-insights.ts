@@ -425,7 +425,7 @@ adminInsightRoutes.get("/analytics", async (context) => {
 // requires a verified, active application administrator for every route.
 adminInsightRoutes.get("/security/activity", async (context) => {
   const { authUserId } = z.object({
-    authUserId: uuidSchema.optional(),
+    authUserId: uuidSchema.transform((value) => value.toLowerCase()).optional(),
   }).parse(context.req.query());
   const { db } = createDatabase(context.env.DATABASE_URL);
   const subject = authUserId ? sql`AND a.id::text = ${authUserId}` : sql``;

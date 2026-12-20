@@ -48,7 +48,7 @@ export function AdminSecurity() {
       </div>
       {report.error && <Notice tone="error">{report.error}</Notice>}
       {report.loading && <Loading label="Loading security activity…" />}
-      {!report.loading && report.data && (
+      {!report.loading && !report.error && report.data && (
         <>
           <h3>Authentication accounts (latest 100)</h3>
           {report.data.accounts.length ? <div className="table-scroll"><table>
@@ -60,7 +60,7 @@ export function AdminSecurity() {
               <td>{account.profileId ? account.profileRole : "No application profile"}</td>
               <td>{account.authRole ?? "—"}</td>
               <td>{account.hasActiveSession ? "Yes" : "No"}</td>
-              <td><button type="button" onClick={() => setSelected(account.authUserId)}>Activity</button></td>
+              <td><button type="button" aria-label={`Activity for ${account.email}`} onClick={() => setSelected(account.authUserId)}>Activity</button></td>
             </tr>)}</tbody>
           </table></div> : <Empty title="No matching Auth accounts" />}
           <h3>Observed security events (latest 200)</h3>

@@ -28,7 +28,8 @@ export function useApiData<T>(
   }, dependencies);
   useEffect(() => {
     void refresh();
-    return () => { generation.current++; };
+    const token = generation;
+    return () => { token.current++; };
   }, [refresh]);
   return { data, error, loading, refresh, setData };
 }

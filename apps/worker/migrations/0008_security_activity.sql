@@ -16,3 +16,13 @@ CREATE INDEX security_activity_time_idx ON public.security_activity(occurred_at 
 ALTER TABLE public.security_activity ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 REVOKE ALL ON public.security_activity FROM PUBLIC;
+DO $grants$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anonymous') THEN
+    EXECUTE 'REVOKE ALL ON public.security_activity FROM anonymous';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'REVOKE ALL ON public.security_activity FROM authenticated';
+  END IF;
+END
+$grants$;
