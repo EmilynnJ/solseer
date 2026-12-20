@@ -76,7 +76,7 @@ export function SoulAuthProvider({ children }: PropsWithChildren) {
 
     const user = session.data?.user;
     syncAnalyticsSession(user?.id ?? null);
-    if (user) letter("identify", user.email || user.id);
+    if (user) letter("identify", user.id);
   }, [session.data?.user, session.isPending]);
 
   const value = useMemo<AuthState>(
