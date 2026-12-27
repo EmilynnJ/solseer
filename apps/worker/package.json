@@ -31,11 +31,11 @@
     "@types/node": "*",
     "@vitest/coverage-istanbul": "4.1.11",
     "drizzle-kit": "*",
-    "eslint": "*",
-    "eslint-plugin-import-x": "*",
+    "eslint": "^10.16.0",
+    "eslint-plugin-import-x": "^4.18.1",
     "globals": "*",
     "tsx": "*",
-    "typescript-eslint": "*",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.11",
     "wrangler": "^4.120.0"
   }

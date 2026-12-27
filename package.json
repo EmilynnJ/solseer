@@ -27,8 +27,5 @@
   },
   "engines": {
     "node": ">=22"
-  },
-  "overrides": {
-    "better-auth": "1.6.26"
   }
 }
