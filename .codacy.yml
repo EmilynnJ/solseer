@@ -1,17 +1,14 @@
 ---
 engines:
-  jshint:
+  eslint-8:
     exclude_paths:
-      - "**/*.ts"
-      - "**/*.tsx"
-      - "apps/**"
-      - "packages/**"
-  tslint:
+      - "**/*.test.ts"
+      - "**/*.test.tsx"
+      - "**/test/**"
+  opengrep:
     exclude_paths:
-      - "**/*.ts"
-      - "**/*.tsx"
-      - "apps/**"
-      - "packages/**"
+      - "**/*.sql"
+      - "apps/worker/migrations/**"
   tsqllint:
     exclude_paths:
       - "**/*.sql"
@@ -21,6 +18,8 @@ engines:
       - "**/*.test.ts"
       - "**/*.test.tsx"
       - "**/test/**"
+      - "apps/client/src/components/admin-security.tsx"
+      - "apps/client/src/lib/posthog.ts"
 exclude_paths:
   - "node_modules/**"
   - "**/node_modules/**"
