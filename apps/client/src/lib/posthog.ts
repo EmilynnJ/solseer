@@ -96,24 +96,36 @@ function identifyAnalyticsUser(id: string) {
   try { posthog.identify(id); } catch { /* optional analytics */ }
 }
 
+function shouldClearSignedOutIdentity(id: string | null, previous: string | null | undefined) {
+  return !id && (Boolean(previous) || posthog.get_property("$user_state") === "identified");
+}
+
+function applyResolvedSession(id: string | null, previous: string | null | undefined) {
+  // The SDK persists its user state across reloads. Anonymous visitors can
+  // keep their existing ID when there is no authenticated identity to clear.
+  if (shouldClearSignedOutIdentity(id, previous)) {
+    resetAnalyticsUser();
+    if (previous === undefined) capturePublicPage(window.location.pathname);
+    return;
+  }
+  if (previous === undefined) {
+    enableCapture();
+    return;
+  }
+  if (!id) return;
+  if (previous && previous !== id) {
+    resetAnalyticsUser();
+    sessionUserId = id;
+  }
+  identifyAnalyticsUser(id);
+}
+
 export function syncAnalyticsSession(id: string | null) {
   if (!configured || id === sessionUserId) return;
   const previous = sessionUserId;
   sessionUserId = id;
   try {
-    // The SDK persists its user state across reloads. Anonymous visitors can
-    // keep their existing ID when there is no authenticated identity to clear.
-    if (!id && (previous || posthog.get_property("$user_state") === "identified")) {
-      resetAnalyticsUser();
-      if (previous === undefined) capturePublicPage(window.location.pathname);
-    } else if (previous === undefined) enableCapture();
-    else if (id) {
-      if (previous && previous !== id) {
-        resetAnalyticsUser();
-        sessionUserId = id;
-      }
-      identifyAnalyticsUser(id);
-    }
+    applyResolvedSession(id, previous);
   } catch { /* optional analytics */ }
 }
 

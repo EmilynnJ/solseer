@@ -13,13 +13,11 @@ engines:
     exclude_paths:
       - "**/*.sql"
       - "apps/worker/migrations/**"
-  metric:
+  lizard:
     exclude_paths:
       - "**/*.test.ts"
       - "**/*.test.tsx"
       - "**/test/**"
-      - "apps/client/src/components/admin-security.tsx"
-      - "apps/client/src/lib/posthog.ts"
 exclude_paths:
   - "node_modules/**"
   - "**/node_modules/**"
