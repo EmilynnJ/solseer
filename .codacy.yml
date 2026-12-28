@@ -1,0 +1,30 @@
+---
+engines:
+  jshint:
+    exclude_paths:
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "apps/**"
+      - "packages/**"
+  tslint:
+    exclude_paths:
+      - "**/*.ts"
+      - "**/*.tsx"
+      - "apps/**"
+      - "packages/**"
+  tsqllint:
+    exclude_paths:
+      - "**/*.sql"
+      - "apps/worker/migrations/**"
+  metric:
+    exclude_paths:
+      - "**/*.test.ts"
+      - "**/*.test.tsx"
+      - "**/test/**"
+exclude_paths:
+  - "node_modules/**"
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/coverage/**"
+  - "apps/client/.prerender/**"
+  - "package-lock.json"
