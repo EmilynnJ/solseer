@@ -8,7 +8,7 @@ vi.mock("../components/auth-context", () => ({
   useSoulAuth: () => ({ me: null, sessionUser: null }),
 }));
 vi.mock("../lib/auth", () => ({ authClient: { signOut: vi.fn() } }));
-vi.mock("../lib/posthog", () => ({ posthog: { reset: vi.fn() } }));
+vi.mock("../lib/posthog", () => ({ syncAnalyticsSession: vi.fn() }));
 afterEach(cleanup);
 
 it("links the site footer to an accessibility statement", () => {

@@ -41,8 +41,17 @@ function ReadingSession({ id }: { id: string }) {
   const [token, setToken] = useState<string | null>(null);
   const [tokenError, setTokenError] = useState<string | null>(null);
   useEffect(() => {
-    const timer = window.setInterval(() => void detail.refresh(), 5000);
-    return () => clearInterval(timer);
+    let cancelled = false;
+    let timer = 0;
+    const poll = async () => {
+      await detail.refresh();
+      if (!cancelled) timer = window.setTimeout(() => void poll(), 5000);
+    };
+    timer = window.setTimeout(() => void poll(), 5000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [detail.refresh]);
   useEffect(() => {
     const status = detail.data?.reading.status;

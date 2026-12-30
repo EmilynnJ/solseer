@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-deprecated -- SELF remains the typed fetch binding in this test configuration. */
-import { SELF } from "cloudflare:test";
+import { createExecutionContext, SELF } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import worker from "../src/index";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { errorResponse } from "../src/lib/errors";
@@ -46,6 +48,33 @@ describe("API security boundaries", () => {
     expect(response.status).toBe(403);
     const body = await response.json<{ error: { code: string } }>();
     expect(body.error.code).toBe("ORIGIN_NOT_ALLOWED");
+  });
+
+  it.each([
+    ["/api/readers/private-id", "/api/readers/:id"],
+    ["/api/readers/online", "/api/readers/online"],
+  ])("logs the endpoint template when CORS rejects %s before routing", async (path, template) => {
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const completionLog = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const response = await worker.fetch(
+        new Request(`https://api.example.test${path}?invite=private-token`, {
+          headers: { Origin: "https://attacker.example" },
+        }),
+        env as unknown as Env, // CORS returns before any provider credentials are needed.
+        createExecutionContext(),
+      );
+      expect(response.status).toBe(403);
+      for (const [log, message] of [[errorLog, "Request failed"], [completionLog, "Request completed"]] as const) {
+        const entry = log.mock.calls.flat().find((line) => typeof line === "string" && line.includes(message));
+        expect(entry).toContain(`"route":"${template}"`);
+        expect(entry).not.toContain("private-id");
+        expect(entry).not.toContain("private-token");
+      }
+    } finally {
+      errorLog.mockRestore();
+      completionLog.mockRestore();
+    }
   });
 
   it("echoes an approved browser origin in CORS responses", async () => {

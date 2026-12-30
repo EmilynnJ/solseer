@@ -1,0 +1,27 @@
+---
+engines:
+  eslint-8:
+    exclude_paths:
+      - "**/*.test.ts"
+      - "**/*.test.tsx"
+      - "**/test/**"
+  opengrep:
+    exclude_paths:
+      - "**/*.sql"
+      - "apps/worker/migrations/**"
+  tsqllint:
+    exclude_paths:
+      - "**/*.sql"
+      - "apps/worker/migrations/**"
+  lizard:
+    exclude_paths:
+      - "**/*.test.ts"
+      - "**/*.test.tsx"
+      - "**/test/**"
+exclude_paths:
+  - "node_modules/**"
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/coverage/**"
+  - "apps/client/.prerender/**"
+  - "package-lock.json"

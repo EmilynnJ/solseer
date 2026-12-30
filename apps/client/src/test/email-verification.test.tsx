@@ -25,7 +25,7 @@ vi.mock("../lib/api", async (original) => ({
   ...(await original<typeof import("../lib/api")>()),
   api: mocks.api,
 }));
-vi.mock("../lib/posthog", () => ({ posthog: { reset: vi.fn(), identify: vi.fn() } }));
+vi.mock("../lib/posthog", () => ({ syncAnalyticsSession: vi.fn(), captureAuthEvent: vi.fn() }));
 
 function open(path = "/login") {
   render(<MemoryRouter initialEntries={[path]}><SoulAuthProvider><Routes>
