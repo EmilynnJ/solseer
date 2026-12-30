@@ -78,6 +78,8 @@ it("leaves anonymous IDs intact and removes initial URL attribution from person 
       $session_entry_url: "https://example.test/login?readerInvite=private-token",
       $set_once: { $initial_current_url: "https://example.test/login?readerInvite=private-token" },
       page: "/",
+      amount_cents: 2500,
+      price_cents: 900,
     },
     $set_once: {
       $initial_current_url: "https://example.test/login?readerInvite=private-token",

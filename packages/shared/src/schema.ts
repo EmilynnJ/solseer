@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -720,6 +721,29 @@ export const readerInvitations = pgTable(
     check(
       "reader_invitations_nonnegative_rates",
       sql`${table.pricingChat} >= 0 AND ${table.pricingVoice} >= 0 AND ${table.pricingVideo} >= 0`,
+    ),
+  ],
+);
+
+export const securityActivity = pgTable(
+  "security_activity",
+  {
+    id: bigint("id", { mode: "bigint" }).primaryKey().generatedAlwaysAsIdentity(),
+    authUserId: text("auth_user_id").notNull(),
+    eventType: text("event_type").notNull(),
+    sourceId: text("source_id").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull(),
+    observedAt: timestamp("observed_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("security_activity_event_type_source_id_key").on(table.eventType, table.sourceId),
+    index("security_activity_subject_time_idx").on(table.authUserId, table.occurredAt, table.id),
+    index("security_activity_time_idx").on(table.occurredAt, table.id),
+    check(
+      "security_activity_event_type_check",
+      sql`${table.eventType} IN ('auth_account_created','auth_email_verified_observed','auth_session_observed','app_profile_created')`,
     ),
   ],
 );

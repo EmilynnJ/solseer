@@ -13,6 +13,7 @@ const PENDING_VERIFICATION_EMAIL = "soulseer.pendingVerificationEmail";
 // Kept until the profile is created so a Reader who leaves mid-signup (or is
 // sent back to /login without the link's query string) still becomes a Reader.
 const PENDING_READER_INVITE = "soulseer.pendingReaderInvite";
+const PENDING_SOCIAL_AUTH = "soulseer.pendingSocialAuth";
 
 function storedVerificationEmail() {
   try {
@@ -100,8 +101,24 @@ export function LoginPage() {
     if (linkInvite) storeReaderInvite(linkInvite);
   }, [linkInvite]);
   useEffect(() => {
-    if (params.get("emailVerified") === "1" && !params.has("error")) storeVerificationEmail(null);
+    if (params.get("emailVerified") === "1" && !params.has("error")) {
+      storeVerificationEmail(null);
+      captureAuthEvent("auth_verification_completed");
+    }
   }, [params]);
+  useEffect(() => {
+    if (auth.loading) return;
+    let pendingSocial = false;
+    try {
+      pendingSocial = sessionStorage.getItem(PENDING_SOCIAL_AUTH) === "1";
+      if (pendingSocial) sessionStorage.removeItem(PENDING_SOCIAL_AUTH);
+    } catch {
+      pendingSocial = false;
+    }
+    if (pendingSocial && auth.sessionUser) {
+      captureAuthEvent("auth_signin_success", auth.sessionUser.id);
+    }
+  }, [auth.loading, auth.sessionUser]);
   useEffect(() => {
     if (!auth.needsVerification) return;
     setMode("verify");
@@ -192,6 +209,7 @@ export function LoginPage() {
         if (result.error) throw new Error(result.error.message);
         if (!result.data.user.emailVerified)
           throw new Error("Email verification did not complete.");
+        captureAuthEvent("auth_verification_completed", result.data.user.id);
         storeVerificationEmail(null);
         await auth.refresh();
         setMode("signin");
@@ -315,15 +333,23 @@ export function LoginPage() {
           {(mode === "signin" || mode === "signup") && (
             <button
               className="google-button"
-              onClick={() =>
+              onClick={() => {
+                captureAuthEvent("auth_signin_attempt");
+                try {
+                  sessionStorage.setItem(PENDING_SOCIAL_AUTH, "1");
+                } catch {
+                  // The redirect still works when browser storage is unavailable.
+                }
                 void authClient.signIn.social({
                   provider: "google",
                   callbackURL: `${window.location.origin}/login?${new URLSearchParams({
                     returnTo,
                     ...(form.invite ? { readerInvite: form.invite } : {}),
                   }).toString()}`,
-                })
-              }
+                }).catch(() => {
+                  captureAuthEvent("auth_flow_failed", undefined, mode);
+                });
+              }}
             >
               <span>G</span> Continue with Google
             </button>

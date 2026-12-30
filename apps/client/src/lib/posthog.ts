@@ -1,4 +1,5 @@
 import posthog from "posthog-js";
+import publicPageContent from "../content/public-pages.json";
 
 const posthogKey = import.meta.env.VITE_POSTHOG_KEY;
 const posthogHost = import.meta.env.VITE_POSTHOG_HOST;
@@ -38,13 +39,14 @@ if (posthogKey && posthogHost) {
         if (key.startsWith("$session_entry_")) delete event.properties[key];
       }
       delete event.properties.amount_cents;
+      delete event.properties.price_cents;
       return event;
     },
     property_denylist: ["$current_url", "$pathname", "$referrer", "$initial_current_url", "$initial_pathname", "$initial_referrer", "$title", "ph_keyword"],
   });
 }
 
-const publicPages = new Set(["/", "/readers", "/about", "/community", "/help", "/privacy", "/terms", "/acceptable-use", "/accessibility", "/eula", "/disclaimer"]);
+const publicPages = new Set(publicPageContent.map(({ slug }) => (slug ? `/${slug}` : "/")));
 
 export function capturePublicPage(pathname: string) {
   if (!canCapture()) return;
@@ -71,7 +73,7 @@ export function setPostHogConsent(allowed: boolean) {
   }
 }
 
-type AuthEvent = "auth_signup_attempt" | "auth_signup_created" | "auth_signin_attempt" | "auth_signin_success" | "auth_verification_requested" | "auth_profile_completed" | "auth_flow_failed";
+type AuthEvent = "auth_signup_attempt" | "auth_signup_created" | "auth_signin_attempt" | "auth_signin_success" | "auth_verification_requested" | "auth_verification_completed" | "auth_profile_completed" | "auth_flow_failed";
 
 export function captureAuthEvent(event: AuthEvent, identityId?: string, stage?: string) {
   if (!canCapture()) return;

@@ -86,9 +86,11 @@ export default {
     try {
       const inserted = await reconcileSecurityActivity(env.DATABASE_URL);
       logger.info("Security reconciliation completed", { operation: "security.reconcile" }, { inserted });
-    } catch {
-      logger.error("Security reconciliation failed", { operation: "security.reconcile" });
-      throw new Error("Security reconciliation failed");
+    } catch (cause) {
+      logger.error("Security reconciliation failed", { operation: "security.reconcile" }, {
+        errorName: cause instanceof Error ? cause.name : "unknown",
+      });
+      throw new Error("Security reconciliation failed", { cause });
     }
   },
   async fetch(request: Request, env: Env, executionContext: ExecutionContext) {
