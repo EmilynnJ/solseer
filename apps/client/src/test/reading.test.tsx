@@ -148,6 +148,7 @@ describe("reading review permissions", () => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -244,5 +245,39 @@ describe("reading connection lifecycle", () => {
     await screen.findByLabelText("Private meeting");
     expect(mocks.init).toHaveBeenCalledTimes(1);
     expect(mocks.leave).not.toHaveBeenCalled();
+  });
+
+  it("waits for a slow reading-status poll before starting the next one", async () => {
+    vi.useFakeTimers();
+    let finishPoll!: () => void;
+    mocks.refresh.mockImplementation(
+      () => new Promise<void>((resolve) => {
+        finishPoll = resolve;
+      }),
+    );
+    render(page());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByLabelText("Private meeting")).toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finishPoll();
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(mocks.refresh).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
   });
 });

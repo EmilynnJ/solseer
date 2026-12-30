@@ -7,7 +7,7 @@ const configured = Boolean(posthogKey && posthogHost);
 let analyticsAllowed: boolean | undefined;
 // undefined means the initial auth session is still being resolved.
 let sessionUserId: string | null | undefined;
-let lastPage: string | undefined;
+let lastPath: string | undefined;
 
 function canCapture() {
   return configured && analyticsAllowed === true && sessionUserId !== undefined;
@@ -50,9 +50,9 @@ export function capturePublicPage(pathname: string) {
   if (!canCapture()) return;
   const path = pathname.replace(/\/+$/, "") || "/";
   const page = publicPages.has(path) ? path : /^\/readers\/[^/]+$/.test(path) ? "/readers/:id" : undefined;
-  if (!page) { lastPage = undefined; return; }
-  if (lastPage === page) return;
-  lastPage = page;
+  if (!page) { lastPath = undefined; return; }
+  if (lastPath === path) return;
+  lastPath = path;
   try { posthog.capture("public_page_view", { page }); } catch { /* optional analytics */ }
 }
 
@@ -63,7 +63,7 @@ export function setPostHogConsent(allowed: boolean) {
     if (allowed) {
       enableCapture();
     } else {
-      lastPage = undefined;
+      lastPath = undefined;
       posthog.opt_out_capturing();
     }
   } catch {
@@ -76,7 +76,10 @@ type AuthEvent = "auth_signup_attempt" | "auth_signup_created" | "auth_signin_at
 export function captureAuthEvent(event: AuthEvent, identityId?: string, stage?: string) {
   if (!canCapture()) return;
   try {
-    if (identityId) identifyAnalyticsUser(identityId);
+    // Identify only a session-confirmed account. Signup can return a user id
+    // before a session exists, and that unverified id must not become the
+    // analytics identity for later public-page views.
+    if (identityId && identityId === sessionUserId) identifyAnalyticsUser(identityId);
     posthog.capture(event, stage ? { stage } : {});
   } catch {
     // This is product analytics, never the authoritative security audit.
@@ -132,7 +135,7 @@ export function syncAnalyticsSession(id: string | null) {
 export function resetAnalyticsUser() {
   // Account deletion can call this before the auth session finishes updating.
   sessionUserId = null;
-  lastPage = undefined;
+  lastPath = undefined;
   if (!configured) return;
   try {
     const optedOut = analyticsAllowed === false || posthog.get_explicit_consent_status() === "denied";

@@ -90,3 +90,33 @@ it("leaves anonymous IDs intact and removes initial URL attribution from person 
   expect(result?.$set_once).toBeUndefined();
   expect(result?.properties).toEqual({ page: "/" });
 });
+
+it("records consecutive reader profiles separately while still sending the sanitized page label", async () => {
+  const { capturePublicPage, setPostHogConsent, syncAnalyticsSession } = await import("./posthog");
+  syncAnalyticsSession(null);
+  setPostHogConsent(true);
+  sdk.capture.mockClear();
+
+  capturePublicPage("/readers/reader-a");
+  capturePublicPage("/readers/reader-a");
+  capturePublicPage("/readers/reader-b");
+
+  expect(sdk.capture).toHaveBeenCalledTimes(2);
+  expect(sdk.capture).toHaveBeenNthCalledWith(1, "public_page_view", { page: "/readers/:id" });
+  expect(sdk.capture).toHaveBeenNthCalledWith(2, "public_page_view", { page: "/readers/:id" });
+});
+
+it("does not identify a signup account until the session confirms that user", async () => {
+  const { captureAuthEvent, setPostHogConsent, syncAnalyticsSession } = await import("./posthog");
+  syncAnalyticsSession(null);
+  setPostHogConsent(true);
+  sdk.identify.mockClear();
+  sdk.capture.mockClear();
+
+  captureAuthEvent("auth_signup_created", "pending-account");
+  expect(sdk.identify).not.toHaveBeenCalled();
+  expect(sdk.capture).toHaveBeenCalledWith("auth_signup_created", {});
+
+  syncAnalyticsSession("pending-account");
+  expect(sdk.identify).toHaveBeenCalledWith("pending-account");
+});
