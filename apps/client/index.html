@@ -52,6 +52,31 @@
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Keep the light support widget isolated from SoulSeer's dark color scheme. -->
+    <style>
+      #vinci-widget-root { color-scheme: light; }
+    </style>
+    <script>
+      (() => {
+        const applyVinciContrast = () => {
+          const shadow = document.getElementById("vinci-widget-root")?.shadowRoot;
+          if (!shadow) return false;
+          if (!shadow.querySelector("style[data-soulseer-vinci-contrast]")) {
+            const style = document.createElement("style");
+            style.setAttribute("data-soulseer-vinci-contrast", "");
+            style.textContent = ".composer__input-wrap textarea { color: #111 !important; caret-color: #111; color-scheme: light; } .composer__input-wrap textarea::placeholder { color: #666; opacity: 1; }";
+            shadow.appendChild(style);
+          }
+          return true;
+        };
+        if (applyVinciContrast()) return;
+        // The vendor may mount only after cookie consent, even long after page load.
+        const observer = new MutationObserver(() => {
+          if (applyVinciContrast()) observer.disconnect();
+        });
+        observer.observe(document.body, { childList: true });
+      })();
+    </script>
     <script async src="https://api.joinvinci.ai/v1/loader.js"
         data-agent-id="517ac683-b94b-4fd8-aa02-0da6fd5f5494"
         data-agent-key="vinci_pk_GHGR4qxzQn2jYkheOfyQZNrAYlE2zG4h2qgWscPv24U"></script>
