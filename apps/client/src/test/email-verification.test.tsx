@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   session: { data: null as null | { user: { id: string; email: string; name: string } }, isPending: false },
   api: vi.fn(),
   signIn: vi.fn(),
+  signUp: vi.fn(),
   sendVerification: vi.fn(),
   verifyEmail: vi.fn(),
 }));
@@ -16,6 +17,7 @@ vi.mock("../lib/auth", () => ({
   authClient: {
     useSession: () => mocks.session,
     signIn: { email: mocks.signIn },
+    signUp: { email: mocks.signUp },
     sendVerificationEmail: mocks.sendVerification,
     emailOtp: { verifyEmail: mocks.verifyEmail },
   },
@@ -52,6 +54,42 @@ it("lets a reader enter an existing code without browser storage or another emai
 it("opens the verification URL in a new tab without stored state", () => {
   open("/login?verify=1");
   expect(screen.getByLabelText("Verification code")).toBeInTheDocument();
+});
+
+it("lets a new client retry a failed verification email without creating another account", async () => {
+  mocks.signUp.mockResolvedValue({ data: { user: { id: "client", emailVerified: false } } });
+  mocks.sendVerification.mockRejectedValueOnce(
+    Object.assign(new Error("HTTP 500 "), { status: 500, code: "unexpected_failure" }),
+  );
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+  fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Test Client" } });
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "client@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/couldn’t send the verification email/i);
+  expect(screen.getByLabelText("Email address")).toHaveValue("client@example.com");
+  expect(mocks.api).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Send verification email" }));
+  expect(await screen.findByText(/Verification email requested/)).toBeInTheDocument();
+  expect(mocks.signUp).toHaveBeenCalledTimes(1);
+  expect(mocks.sendVerification).toHaveBeenCalledTimes(2);
+  expect(mocks.sendVerification.mock.calls[1]).toEqual(mocks.sendVerification.mock.calls[0]);
+});
+
+it("recovers when the Neon SDK throws its normalized unverified sign-in error", async () => {
+  mocks.signIn.mockRejectedValue(
+    Object.assign(new Error("Email verification required"), { status: 422, code: "email_not_confirmed" }),
+  );
+  open();
+  fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "client@example.com" } });
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: "test-password" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(await screen.findByText(/Verification email requested/)).toBeInTheDocument();
+  expect(mocks.sendVerification).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ email: "client@example.com" }),
+  );
+  expect(mocks.api).not.toHaveBeenCalled();
 });
 
 it("recovers from the dashboard's EMAIL_NOT_VERIFIED response and returns after verification", async () => {

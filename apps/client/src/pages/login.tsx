@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { authClient } from "../lib/auth";
 import { ApiError, api } from "../lib/api";
-import { verificationLinkError } from "../lib/verification";
+import { requiresEmailVerification, verificationLinkError, verificationSendError } from "../lib/verification";
 import { letter } from "../lib/letter";
 import { captureAuthEvent } from "../lib/posthog";
 import { useSoulAuth } from "../components/auth-context";
@@ -150,8 +150,12 @@ export function LoginPage() {
         returnTo,
         ...(readerInvite ? { readerInvite } : {}),
       }).toString()}`,
-    });
-    if (result.error) throw new Error(result.error.message);
+    }).catch((cause: unknown) => ({ error: cause instanceof Error ? cause : new Error() }));
+    if (result.error) {
+      captureAuthEvent("auth_flow_failed", undefined, "verify");
+      setMessage({ tone: "error", text: verificationSendError(result.error) });
+      return;
+    }
     captureAuthEvent("auth_verification_requested");
     setMessage({
       tone: "success",
@@ -169,8 +173,11 @@ export function LoginPage() {
           email: form.email,
           password: form.password,
           callbackURL: returnTo,
+        }).catch((cause: unknown) => {
+          if (requiresEmailVerification(cause)) return null;
+          throw cause;
         });
-        if (result.error?.code === "EMAIL_NOT_VERIFIED") {
+        if (!result || requiresEmailVerification(result.error)) {
           await requestVerification();
           return;
         }
