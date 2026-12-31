@@ -6,10 +6,13 @@ type LetterCall = ((command: string, ...args: unknown[]) => void) & { q?: unknow
 declare global {
   interface Window {
     lettervisit?: LetterCall;
+    soulseerAnalyticsConsent?: boolean;
   }
 }
 
 export function letter(command: string, ...args: unknown[]) {
+  // Never buffer analytics events from before the visitor opted in.
+  if (command !== "consent" && window.soulseerAnalyticsConsent !== true) return;
   try {
     const queue: LetterCall = function (...queued: unknown[]) {
       (queue.q = queue.q ?? []).push(queued);
@@ -21,32 +24,10 @@ export function letter(command: string, ...args: unknown[]) {
   }
 }
 
-type TermlyApi = {
-  on?: (event: string, callback: () => void) => void;
-  getConsentState?: () => Record<string, boolean | undefined> | null | undefined;
-};
-
-// Mirror the Termly cookie banner's analytics choice to Letter: when the visitor
-// accepts or withdraws, and on every later page load where they already chose.
-function syncTermlyConsent(termly: TermlyApi) {
-  const apply = () => {
-    const state = termly.getConsentState?.();
-    if (state) {
-      letter("consent", state.analytics ? "granted" : "denied");
-      setPostHogConsent(state.analytics === true);
-    }
-  };
-  termly.on?.("initialized", apply);
-  termly.on?.("consent", apply);
-  apply();
-}
-
+// The shared HTML template establishes consent before loading analytics. React
+// reads that initial choice and listens for changes from Silktide on this page.
 export function startLetterConsent() {
-  let attempts = 0;
-  const waitForTermly = () => {
-    const termly = (window as Window & { Termly?: TermlyApi }).Termly;
-    if (termly?.on) syncTermlyConsent(termly);
-    else if (attempts++ < 40) window.setTimeout(waitForTermly, 250);
-  };
-  waitForTermly();
+  const apply = () => setPostHogConsent(window.soulseerAnalyticsConsent === true);
+  window.addEventListener("soulseer:analytics-consent", apply);
+  apply();
 }
